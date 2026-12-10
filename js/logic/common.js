@@ -30,7 +30,8 @@ export const vpKey = (skill) => skill.vpKey || skill.code || skill.id;
  * Returns { credited, needed, entries: [{ uid, earns: bool, reason? }] }
  */
 export function valueParts(data, routine) {
-  const { maxRepeats, vpNeeded } = data.scoring;
+  const { maxRepeats, vpNeeded, maxSaltos } = data.scoring;
+  let saltos = 0;
   const list = resolve(data, routine);
   const keys = list.map((e) => vpKey(e.skill));
   const creditedBy = {};   // key -> [{ prev, next }]
@@ -40,6 +41,10 @@ export function valueParts(data, routine) {
     const key = keys[i];
     const conn = { prev: keys[i - 1] ?? null, next: keys[i + 1] ?? null };
     if (e.skill.unlimited) { credited += 1; return { uid: e.uid, earns: true }; } // e.g. floor hand-support flight
+    if (maxSaltos != null && e.skill.salto) {
+      if (saltos >= maxSaltos) return { uid: e.uid, earns: false, reason: `only ${maxSaltos} salto or aerial per routine at this level` };
+      saltos += 1;
+    }
     const prior = creditedBy[key] || [];
     if (prior.length >= maxRepeats) {
       return { uid: e.uid, earns: false, reason: `this skill already earned credit ${maxRepeats} times` };

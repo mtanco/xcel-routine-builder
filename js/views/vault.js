@@ -93,8 +93,8 @@ function slotsPanel(vp, statusOf) {
       ${vp.vault1 && !vp.vault2 ? `<button type="button" class="btn btn-ghost" id="same-twice">Do ${esc(findVault(DATA, vp.vault1).name)} for Vault 2 too</button>` : ''}
       <fieldset class="board-toggle">
         <legend>Springboard</legend>
-        <label><input type="radio" name="board" value="standard"${vp.board !== 'alternative' ? ' checked' : ''}> Standard board <span class="muted">(10.0)</span></label>
-        <label><input type="radio" name="board" value="alternative"${vp.board === 'alternative' ? ' checked' : ''}> Alternative springboard <span class="muted">(9.5)</span></label>
+        <label><input type="radio" name="board" value="standard"${vp.board !== 'alternative' ? ' checked' : ''}> Standard board <span class="muted">(${DATA.startValue.standard.toFixed(1)})</span></label>
+        <label><input type="radio" name="board" value="alternative"${vp.board === 'alternative' ? ' checked' : ''}> Alternative springboard <span class="muted">(${DATA.startValue.alternativeBoard === DATA.startValue.standard ? 'no change' : DATA.startValue.alternativeBoard.toFixed(1)})</span></label>
       </fieldset>
       <details class="help" id="board-help"${(boardHelpOpen ?? vp.board === 'alternative') ? ' open' : ''}>
         <summary>What is an alternative springboard?</summary>
@@ -115,7 +115,7 @@ function requirementsPanel(vp) {
     body: `
       ${checklist(reqs)}
       ${startValueMath(DATA.startValue.standard,
-        vp.board === 'alternative' ? [{ label: 'Alternative springboard', amount: DATA.startValue.standard - DATA.startValue.alternativeBoard }] : [],
+        vp.board === 'alternative' && DATA.startValue.alternativeBoard < DATA.startValue.standard ? [{ label: 'Alternative springboard', amount: DATA.startValue.standard - DATA.startValue.alternativeBoard }] : [],
         svFor(DATA, vp.board))}`,
   });
 }

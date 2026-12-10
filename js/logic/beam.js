@@ -20,8 +20,23 @@ export function hasSplit(data, entry, skill = findSkill(data, entry.id)) {
   return Boolean(skill?.split && splitOption(data, entry).splitOk);
 }
 
-/** The four Gold special requirements, each with a `met` flag. */
+/** The four special requirements for the data's level, each with a `met` flag. */
 export function checkRequirements(data, routine) {
+  return data.level === 'silver' ? silverRequirements(data, routine) : goldRequirements(data, routine);
+}
+
+function silverRequirements(data, routine) {
+  const earns = new Set(valueParts(data, routine).entries.filter((e) => e.earns).map((e) => e.uid));
+  const list = resolve(data, routine).filter((e) => earns.has(e.uid));
+  return [
+    { id: 'turn', text: 'At least a 1/2 turn on one foot', met: list.some((e) => e.skill.halfTurn || e.skill.fullTurn) },
+    { id: 'dance', text: 'A leap or jump with a 90° cross or side split (not the mount or dismount)', met: list.some((e) => e.skill.family === 'leap' && hasSplit(data, e, e.skill)) },
+    { id: 'acro', text: 'An acro skill without flight, on the beam (not the mount or dismount)', met: list.some((e) => e.skill.acro && !e.skill.flight && e.skill.family !== 'mount' && !e.skill.dismount) },
+    { id: 'dismount', text: 'A dismount', met: list.some((e) => e.skill.dismount) },
+  ];
+}
+
+function goldRequirements(data, routine) {
   // An element must earn value part credit to fill a special requirement.
   const earns = new Set(valueParts(data, routine).entries.filter((e) => e.earns).map((e) => e.uid));
   const list = resolve(data, routine).filter((e) => earns.has(e.uid));

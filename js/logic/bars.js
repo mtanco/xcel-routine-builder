@@ -18,8 +18,24 @@ function circlingPairMet(circles) {
   return false;
 }
 
-/** The four Gold special requirements, each with a `met` flag. */
+/** The four special requirements for the data's level, each with a `met` flag. */
 export function checkRequirements(data, routine) {
+  return data.level === 'silver' ? silverRequirements(data, routine) : goldRequirements(data, routine);
+}
+
+function silverRequirements(data, routine) {
+  const earns = new Set(valueParts(data, routine).entries.filter((e) => e.earns).map((e) => e.uid));
+  const list = resolve(data, routine).filter((e) => earns.has(e.uid));
+  const middle = list.filter((e) => e.skill.family !== 'mount' && !e.skill.dismount);
+  return [
+    { id: 'mount', text: 'A mount', met: list.some((e) => e.skill.family === 'mount') },
+    { id: 'cast', text: 'A cast to at least 45° below horizontal (not in the mount or dismount)', met: middle.some((e) => e.skill.castSR) },
+    { id: 'circle-1', text: 'A 360° circling skill (not a mount or dismount)', met: middle.some((e) => e.skill.circling) },
+    { id: 'dismount', text: 'A dismount from either bar (no saltos)', met: list.some((e) => e.skill.dismount) },
+  ];
+}
+
+function goldRequirements(data, routine) {
   // An element must earn value part credit to fill a special requirement.
   const earns = new Set(valueParts(data, routine).entries.filter((e) => e.earns).map((e) => e.uid));
   const list = resolve(data, routine).filter((e) => earns.has(e.uid));
