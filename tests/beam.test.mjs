@@ -73,12 +73,12 @@ test('book example: flic-flac, stop, flic-flac (same connection rule)', () => {
 
 test('store: beam routine normalizes and survives share links', () => {
   const s = normalize({ plan: { events: { beam: { routine: [null, { id: '2.201', split: 'huge' }, { id: '3.101', split: 'high' }] } } } });
-  assert.equal(s.plan.events.beam.routine.length, 2);
-  assert.equal('split' in s.plan.events.beam.routine[0], false, 'bad split dropped');
-  assert.equal(s.plan.events.beam.routine[1].split, 'high');
-  const p = defaultState().plan;
+  assert.equal(s.plans.gold.events.beam.routine.length, 2);
+  assert.equal('split' in s.plans.gold.events.beam.routine[0], false, 'bad split dropped');
+  assert.equal(s.plans.gold.events.beam.routine[1].split, 'high');
+  const p = defaultState().plans.gold;
   p.events.beam.routine = [e('2.201', 'high'), e('7.103')];
-  const back = decodePlan(encodePlan(p));
+  const back = decodePlan(encodePlan(p)).plan;
   assert.equal(back.events.beam.routine[0].split, 'high');
   assert.equal(back.events.beam.routine.length, 2);
 });

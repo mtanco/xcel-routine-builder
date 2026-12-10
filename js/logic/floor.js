@@ -41,7 +41,7 @@ function flightRun(chain) {
   return best;
 }
 
-/** True if a chain holds a dance passage meeting the Gold requirement. */
+/** True if a chain holds a dance passage: two different dance skills, one a leap meeting the level's split. */
 function danceOk(data, chain) {
   // An acro skill breaks the passage, so look at runs of consecutive dance skills.
   const runs = [];
@@ -54,8 +54,45 @@ function danceOk(data, chain) {
     && run.some((b) => vpKey(b.skill) !== vpKey(a.skill))));
 }
 
-/** The four Gold special requirements, each with a `met` flag. */
+const isAcro = (e) => e.skill.family !== 'dance' && e.skill.family !== 'turn';
+
+/** Longest run of directly connected acro skills in a chain, and whether that run (or any run of 2+) has flight. */
+function acroRuns(chain) {
+  const runs = [];
+  chain.forEach((e) => {
+    if (!isAcro(e)) { runs.push(null); return; }
+    if (!runs.length || runs[runs.length - 1] === null) runs.push([e]);
+    else runs[runs.length - 1].push(e);
+  });
+  return runs.filter(Boolean);
+}
+
+/** The four special requirements for the data's level, each with a `met` flag. */
 export function checkRequirements(data, routine) {
+  return data.level === 'silver' ? silverRequirements(data, routine) : goldRequirements(data, routine);
+}
+
+function silverRequirements(data, routine) {
+  const earns = new Set(valueParts(data, routine).entries.filter((e) => e.earns).map((e) => e.uid));
+  const list = resolve(data, routine).filter((e) => earns.has(e.uid));
+  const all = chains(list);
+
+  // SR1: two directly connected acro skills, one with flight.
+  const pass1 = all.filter((c) => acroRuns(c).some((r) => r.length >= 2 && r.some((e) => e.skill.flight)));
+  // SR2: two more directly connected acro skills, or a single acro flight skill.
+  const pass2 = all.filter((c) => acroRuns(c).some((r) => r.length >= 2 || r.some((e) => e.skill.flight)));
+  const sr1 = pass1.length > 0;
+  const sr2 = sr1 ? pass1.some((p) => pass2.some((q) => q !== p)) : pass2.length > 0;
+
+  return [
+    { id: 'pass1', text: 'An acro pass with two directly connected acro skills, one with flight (like round-off, back handspring)', met: sr1 },
+    { id: 'pass2', text: 'A different 2nd pass: two more connected acro skills, or one flight skill by itself', met: sr2 },
+    { id: 'dance', text: 'A dance passage: two different leaps, jumps, or hops, one a leap with a 90° split', met: all.some((c) => danceOk(data, c)) },
+    { id: 'turn', text: 'A full (1/1) turn on one foot', met: list.some((e) => e.skill.fullTurn) },
+  ];
+}
+
+function goldRequirements(data, routine) {
   const earns = new Set(valueParts(data, routine).entries.filter((e) => e.earns).map((e) => e.uid));
   // Only elements that earn value part credit can fill a requirement.
   const list = resolve(data, routine).filter((e) => earns.has(e.uid));

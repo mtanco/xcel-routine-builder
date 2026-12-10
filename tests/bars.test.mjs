@@ -95,14 +95,14 @@ test('unknown ids are ignored', () => {
 
 test('store: bars routine normalizes and survives share links', () => {
   const s = normalize({ plan: { events: { vault: {} } } });
-  assert.deepEqual(s.plan.events.bars, { routine: [] });
+  assert.deepEqual(s.plans.gold.events.bars, { routine: [] });
   const bad = normalize({ plan: { events: { bars: { routine: [null, { id: '7.101', bar: 'top' }, { nope: 1 }] } } } });
-  assert.equal(bad.plan.events.bars.routine.length, 1);
-  assert.equal(bad.plan.events.bars.routine[0].bar, 'low');
+  assert.equal(bad.plans.gold.events.bars.routine.length, 1);
+  assert.equal(bad.plans.gold.events.bars.routine[0].bar, 'low');
 
-  const p = defaultState().plan;
+  const p = defaultState().plans.gold;
   p.events.bars.routine = [e('7.101'), e('7.101', 'low', true)];
-  const back = decodePlan(encodePlan(p));
+  const back = decodePlan(encodePlan(p)).plan;
   assert.equal(back.events.bars.routine.length, 2);
   assert.equal(back.events.bars.routine[1].connected, true);
 });

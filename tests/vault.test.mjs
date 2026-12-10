@@ -38,10 +38,10 @@ test('plannedVaults dedupes the same vault done twice', () => {
   assert.deepEqual(plannedVaults({ vault1: null, vault2: '1.102' }), ['1.102']);
 });
 
-test('store: a single plan; old multi-plan saves keep the open one', () => {
+test('store: one plan per level; old single-plan saves become Gold', () => {
   const fresh = defaultState();
-  assert.ok(fresh.plan && fresh.plan.events.vault);
-  assert.equal('plans' in fresh, false);
+  assert.equal(fresh.level, 'gold');
+  assert.ok(fresh.plans.gold.events.vault && fresh.plans.silver.events.vault);
 
   // A save from earlier versions (several plans, plan types, estimator deductions) still loads.
   const s = normalize({
@@ -52,19 +52,33 @@ test('store: a single plan; old multi-plan saves keep the open one', () => {
     ],
     skills: { 'vault:1.101': 'have' },
   });
-  assert.equal(s.plan.events.vault.vault1, '1.101');
-  assert.equal(s.plan.events.vault.board, 'standard');
-  assert.equal('ded' in s.plan.events.vault, false);
+  assert.equal(s.plans.gold.events.vault.vault1, '1.101');
+  assert.equal(s.plans.gold.events.vault.board, 'standard');
+  assert.equal('ded' in s.plans.gold.events.vault, false);
+  assert.equal(s.plans.silver.events.vault.vault1, null);
   assert.equal(s.skills['vault:1.101'], 'have');
-  assert.equal(normalize(null).plan.events.vault.vault1, null);
+  assert.equal(normalize(null).plans.gold.events.vault.vault1, null);
+
+  // Version 2 saves: one `plan`, which was always Gold.
+  const v2 = normalize({ version: 2, plan: { events: { vault: { vault1: '1.102' } } }, skills: {} });
+  assert.equal(v2.level, 'gold');
+  assert.equal(v2.plans.gold.events.vault.vault1, '1.102');
+
+  // Version 3 saves keep each level and the chosen level; unknown levels fall back to Gold.
+  const v3 = normalize({ level: 'silver', plans: { silver: { events: { vault: { vault1: 'x' } } } } });
+  assert.equal(v3.level, 'silver');
+  assert.equal(v3.plans.silver.events.vault.vault1, 'x');
+  assert.equal(normalize({ level: 'diamond', plans: {} }).level, 'gold');
 });
 
-test('store: share links round-trip', () => {
-  const p = defaultState().plan;
+test('store: share links round-trip with their level', () => {
+  const p = defaultState().plans.gold;
   p.events.vault.vault1 = '1.101';
   p.events.vault.board = 'alternative';
   const back = decodePlan(encodePlan(p));
-  assert.equal(back.events.vault.vault1, '1.101');
-  assert.equal(back.events.vault.board, 'alternative');
+  assert.equal(back.level, 'gold');
+  assert.equal(back.plan.events.vault.vault1, '1.101');
+  assert.equal(back.plan.events.vault.board, 'alternative');
+  assert.equal(decodePlan(encodePlan(p, 'silver')).level, 'silver');
   assert.equal(decodePlan('not-valid!!'), null);
 });

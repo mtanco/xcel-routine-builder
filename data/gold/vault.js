@@ -9,6 +9,7 @@
 export const VAULT_GOLD = {
   event: 'vault',
   level: 'gold',
+  levelName: 'Gold',
   title: 'Vault',
   tagline: 'Two tries, best score counts. Every Gold-allowed vault starts from the same 10.0.',
 

@@ -20,6 +20,7 @@
 export const FLOOR_GOLD = {
   event: 'floor',
   level: 'gold',
+  levelName: 'Gold',
   title: 'Floor',
   tagline: 'Two tumbling passes, a dance passage, and a full turn, in a routine of up to 1:00.',
 

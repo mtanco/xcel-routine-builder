@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Xcel Routine Builder</title>
-  <meta name="description" content="Plan Xcel Gold gymnastics routines: see every requirement, pick skills that fill them, and save meet-day and stretch-goal versions.">
+  <meta name="description" content="Plan Xcel Silver and Gold gymnastics routines: see every requirement, pick skills that fill them, and save meet-day and stretch-goal versions.">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/styles.css">
 </head>
@@ -17,7 +17,10 @@
         <img src="assets/favicon.svg" alt="" width="28" height="28">
         <span>Xcel Routine Builder</span>
       </a>
-      <span class="level-pill" title="Only Xcel Gold is supported right now">Gold</span>
+      <label class="level-picker">
+        <span class="sr-only">Xcel level</span>
+        <select id="level-select" class="level-select"></select>
+      </label>
     </div>
     <nav class="wrap event-tabs" aria-label="Events" id="event-tabs"></nav>
   </header>

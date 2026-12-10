@@ -2,7 +2,12 @@
 // No accounts, no server: use Export / Import or a share link to move your plan around.
 
 const KEY = 'xcel-routine-builder:v1';
-const VERSION = 2;
+const VERSION = 3;
+
+/** Levels a plan can be for. The first one is the default for new and older saves. */
+export const LEVEL_IDS = ['gold', 'silver'];
+export const DEFAULT_LEVEL = 'gold';
+export const normalizeLevel = (v) => (LEVEL_IDS.includes(v) ? v : DEFAULT_LEVEL);
 
 export const SKILL_STATUSES = [
   { id: 'have', label: 'Have it', short: 'Have' },
@@ -27,8 +32,12 @@ export function newPlan() {
   return { events: emptyEvents() };
 }
 
+export function newPlans() {
+  return Object.fromEntries(LEVEL_IDS.map((l) => [l, newPlan()]));
+}
+
 export function defaultState() {
-  return { version: VERSION, plan: newPlan(), skills: {} };
+  return { version: VERSION, level: DEFAULT_LEVEL, plans: newPlans(), skills: {} };
 }
 
 /** Clean up one plan's events so older or hand-edited data still loads. */
@@ -65,15 +74,23 @@ function normalizePlan(p) {
   return { events };
 }
 
-/** Fill in anything missing. Older saves with several plans keep the one that was open. */
+/**
+ * Fill in anything missing. Each level keeps its own routines; skill statuses are shared.
+ * Older saves had one Gold plan (`plan`), or a list of plans (keep the one that was open).
+ */
 export function normalize(raw) {
   if (!raw || typeof raw !== 'object') return defaultState();
-  let source = raw.plan;
-  if (!source && Array.isArray(raw.plans) && raw.plans.length) {
-    source = raw.plans.find((p) => p && p.id === raw.activePlanId) || raw.plans[0];
+  const plans = newPlans();
+  if (raw.plans && typeof raw.plans === 'object' && !Array.isArray(raw.plans)) {
+    LEVEL_IDS.forEach((l) => { if (raw.plans[l]) plans[l] = normalizePlan(raw.plans[l]); });
+  } else {
+    let source = raw.plan;
+    if (!source && Array.isArray(raw.plans) && raw.plans.length) {
+      source = raw.plans.find((p) => p && p.id === raw.activePlanId) || raw.plans[0];
+    }
+    if (source) plans.gold = normalizePlan(source);
   }
-  if (!source) return defaultState();
-  return { version: VERSION, plan: normalizePlan(source), skills: { ...(raw.skills || {}) } };
+  return { version: VERSION, level: normalizeLevel(raw.level), plans, skills: { ...(raw.skills || {}) } };
 }
 
 export function load() {
@@ -95,7 +112,7 @@ export function save(state) {
 }
 
 export function activePlan(state) {
-  return state.plan;
+  return state.plans[state.level];
 }
 
 export function skillKey(event, code) {
@@ -117,15 +134,16 @@ function fromBase64Url(s) {
   return new TextDecoder().decode(bytes);
 }
 
-export function encodePlan(plan) {
-  return toBase64Url(JSON.stringify({ events: plan.events }));
+export function encodePlan(plan, level = DEFAULT_LEVEL) {
+  return toBase64Url(JSON.stringify({ level, events: plan.events }));
 }
 
+/** Returns { level, plan } or null. Links made before levels existed are Gold. */
 export function decodePlan(s) {
   try {
     const p = JSON.parse(fromBase64Url(s));
     if (!p || typeof p !== 'object' || !p.events) return null;
-    return normalizePlan(p);
+    return { level: normalizeLevel(p.level), plan: normalizePlan(p) };
   } catch {
     return null;
   }

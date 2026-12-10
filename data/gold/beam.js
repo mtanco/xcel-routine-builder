@@ -19,6 +19,7 @@
 export const BEAM_GOLD = {
   event: 'beam',
   level: 'gold',
+  levelName: 'Gold',
   title: 'Beam',
   tagline: 'Six A skills and four special requirements in a routine of up to 1:00.',
 
