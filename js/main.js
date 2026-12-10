@@ -1,4 +1,5 @@
 import { EVENTS } from '../data/events.js';
+import { LEVELS, findLevel } from '../data/levels.js';
 import {
   load, save, activePlan, newPlan, encodePlan, decodePlan, normalize,
 } from './store.js';
@@ -13,6 +14,7 @@ const VIEWS = { vault: vaultView, bars: barsView, beam: beamView, floor: floorVi
 let state = load();
 
 const els = {
+  level: document.getElementById('level-select'),
   tabs: document.getElementById('event-tabs'),
   planBar: document.getElementById('plan-bar'),
   main: document.getElementById('main'),
@@ -31,6 +33,23 @@ function currentRoute() {
   return { id, params: new URLSearchParams(query) };
 }
 
+const level = () => findLevel(state.level);
+
+// ---------- Level dropdown ----------
+function renderLevel() {
+  const current = level();
+  els.level.innerHTML = LEVELS.map((l) => `
+    <option value="${esc(l.id)}"${l.id === current.id ? ' selected' : ''}>${esc(l.name)}</option>`).join('');
+  els.level.disabled = LEVELS.length < 2;
+  document.documentElement.dataset.level = current.id;
+}
+
+els.level.addEventListener('change', () => {
+  const next = findLevel(els.level.value);
+  update((s) => { s.level = next.id; });
+  toast(`Showing Xcel ${next.name}. Your ${next.name} routines are kept separately.`);
+});
+
 // ---------- Tabs ----------
 function renderTabs(active) {
   els.tabs.innerHTML = EVENTS.map((e) => `
@@ -43,7 +62,7 @@ function renderTabs(active) {
 // ---------- Top bar: start value + share / export / import ----------
 function renderPlanBar(view) {
   const plan = activePlan(state);
-  const head = view?.headline?.(plan);
+  const head = view?.headline?.(plan, level().data[currentRoute().id]);
   els.planBar.innerHTML = `
     ${head ? `
     <div class="plan-field plan-stat" aria-live="polite">
@@ -67,7 +86,7 @@ function renderPlanBar(view) {
 
   $('plan-share').addEventListener('click', async () => {
     const { id } = currentRoute();
-    const url = `${location.origin}${location.pathname}#/${id}?plan=${encodePlan(activePlan(state))}`;
+    const url = `${location.origin}${location.pathname}#/${id}?plan=${encodePlan(activePlan(state), state.level)}`;
     try {
       await navigator.clipboard.writeText(url);
       toast('Link copied. Anyone who opens it can load a copy of your routines.');
@@ -100,8 +119,8 @@ function renderPlanBar(view) {
   });
 
   $('plan-reset').addEventListener('click', () => {
-    if (!confirm('Clear your routines on every event? Your Have / Learning / Goal marks are kept.')) return;
-    update((s) => { s.plan = newPlan(); });
+    if (!confirm(`Clear your ${level().name} routines on every event? Your Have / Learning / Goal marks are kept.`)) return;
+    update((s) => { s.plans[s.level] = newPlan(); });
     toast('Routines cleared');
   });
 
@@ -119,12 +138,13 @@ function consumeSharedPlan() {
   const { id, params } = currentRoute();
   const encoded = params.get('plan');
   if (!encoded) return;
-  const plan = decodePlan(encoded);
+  const shared = decodePlan(encoded);
   history.replaceState(null, '', `#/${id}`);
-  if (!plan) { toast('That share link could not be read.'); return; }
-  if (!confirm('Load the routines from this shared link? This replaces your current routines.')) return;
-  update((s) => { s.plan = plan; }, { render: false });
-  toast('Shared routines loaded');
+  if (!shared) { toast('That share link could not be read.'); return; }
+  const name = findLevel(shared.level).name;
+  if (!confirm(`Load the ${name} routines from this shared link? This replaces your current ${name} routines.`)) return;
+  update((s) => { s.plans[shared.level] = shared.plan; s.level = shared.level; }, { render: false });
+  toast(`Shared ${name} routines loaded`);
 }
 
 // ---------- Render ----------
@@ -140,12 +160,13 @@ function render() {
 function renderInner() {
   const { id } = currentRoute();
   const event = EVENTS.find((e) => e.id === id);
-  document.title = `${event.name} · Xcel Routine Builder`;
+  document.title = `${event.name} · Xcel ${level().name} · Xcel Routine Builder`;
+  renderLevel();
   renderTabs(id);
   const view = VIEWS[id];
   renderPlanBar(view);
   const focusedId = document.activeElement?.id;
-  view.render(els.main, { state, plan: activePlan(state), event, update });
+  view.render(els.main, { state, plan: activePlan(state), data: level().data[id], level: level(), event, update });
   // Re-rendering replaces the DOM; put keyboard focus back where it was.
   if (focusedId && focusedId !== 'main') {
     const el = document.getElementById(focusedId);

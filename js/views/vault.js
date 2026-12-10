@@ -1,4 +1,5 @@
-import { VAULT_GOLD as DATA } from '../../data/gold/vault.js';
+// Data for the level being shown; set on every render and headline call.
+let DATA;
 import {
   findVault, checkRequirements,
 } from '../logic/vault.js';
@@ -11,7 +12,8 @@ import {
 } from './shared.js';
 
 /** Shown in the plan bar next to the plan name. */
-export function headline(plan) {
+export function headline(plan, data) {
+  DATA = data;
   return { label: 'Start value', value: fmt(svFor(DATA, plan.events.vault.board)) };
 }
 
@@ -25,6 +27,7 @@ const SLOTS = [
 let boardHelpOpen = null;
 
 export function render(root, ctx) {
+  DATA = ctx.data;
   const { state, plan, update } = ctx;
   const vp = plan.events.vault;
   const statusOf = (code) => state.skills[skillKey('vault', code)] || null;
@@ -125,8 +128,8 @@ function catalogPanel(vp, statusOf) {
   return `
     <section class="panel" aria-labelledby="cat-h">
       <div class="panel-head">
-        <h2 id="cat-h">Gold vault list</h2>
-        <p class="muted">All ${DATA.elements.length} vaults allowed at Gold. Every one starts from 10.0, so a harder vault earns no extra credit here: pick the one you land cleanest. Grouping is a rough learning order, not official.</p>
+        <h2 id="cat-h">${DATA.levelName} vault list</h2>
+        <p class="muted">All ${DATA.elements.length} vaults allowed at ${DATA.levelName}. Every one starts from 10.0, so a harder vault earns no extra credit here: pick the one you land cleanest. Grouping is a rough learning order, not official.</p>
       </div>
       ${filterBar(filter, counts, 'Filter vaults', 'vault')}
       ${Object.entries(DATA.tiers).map(([tier, t]) => {
@@ -162,7 +165,7 @@ function vaultCard(v, vp, status) {
 }
 
 function rulesPanel() {
-  return sharedRules({ title: 'Gold vault rules, quick reference', intro: DATA.tagline, rules: DATA.rules, prefKey: 'rules-open' });
+  return sharedRules({ title: `${DATA.levelName} vault rules, quick reference`, intro: DATA.tagline, rules: DATA.rules, prefKey: 'rules-open' });
 }
 
 // ---------- Events ----------

@@ -1,4 +1,5 @@
-import { FLOOR_GOLD as DATA } from '../../data/gold/floor.js';
+// Data for the level being shown; set on every render and headline call.
+let DATA;
 import {
   findSkill, resolve, startValue, entryValue, splitOption,
 } from '../logic/floor.js';
@@ -10,11 +11,13 @@ import {
 } from './shared.js';
 
 /** Shown in the plan bar next to the plan name. */
-export function headline(plan) {
+export function headline(plan, data) {
+  DATA = data;
   return { label: 'Start value', value: fmt(startValue(DATA, plan.events.floor.routine).value) };
 }
 
 export function render(root, ctx) {
+  DATA = ctx.data;
   const { state, plan } = ctx;
   const routine = plan.events.floor.routine;
   const statusOf = (id) => state.skills[skillKey('floor', id)] || null;
@@ -25,7 +28,7 @@ export function render(root, ctx) {
       <h1>${esc(DATA.title)}</h1>
     </div>
 
-    ${rulesPanel({ title: 'Gold floor rules, quick reference', intro: DATA.tagline, rules: DATA.rules, prefKey: 'rules-open-floor' })}
+    ${rulesPanel({ title: `${DATA.levelName} floor rules, quick reference`, intro: DATA.tagline, rules: DATA.rules, prefKey: 'rules-open-floor' })}
 
     <div class="layout">
       <div class="col-main">
@@ -161,8 +164,8 @@ function catalogPanel(routine, statusOf) {
   return `
     <section class="panel" aria-labelledby="cat-h">
       <div class="panel-head">
-        <h2 id="cat-h">Gold floor skills</h2>
-        <p class="muted">A and B skills allowed at Gold, grouped by type. Tags show which skills can fill the pass, dance, and turn requirements. "Check value" means the value is a best guess: confirm it with your coach.</p>
+        <h2 id="cat-h">${DATA.levelName} floor skills</h2>
+        <p class="muted">A and B skills allowed at ${DATA.levelName}, grouped by type. Tags show which skills can fill the pass, dance, and turn requirements. "Check value" means the value is a best guess: confirm it with your coach.</p>
       </div>
       ${filterBar(filter, counts, 'Filter skills')}
       ${Object.entries(DATA.families).map(([fam, f]) => {

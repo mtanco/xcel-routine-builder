@@ -12,6 +12,7 @@
 export const BARS_GOLD = {
   event: 'bars',
   level: 'gold',
+  levelName: 'Gold',
   title: 'Bars',
   tagline: 'Six A skills and four special requirements.',
 

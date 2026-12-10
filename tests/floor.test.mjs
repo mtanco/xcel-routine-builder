@@ -87,12 +87,12 @@ test('a complete Gold routine reaches 10.0', () => {
 
 test('store: floor routine normalizes and survives share links', () => {
   const s = normalize({ plan: { events: { floor: { routine: [null, { id: '5.105', connected: 1 }, { id: '1.204', split: 'x' }] } } } });
-  assert.equal(s.plan.events.floor.routine.length, 2);
-  assert.equal(s.plan.events.floor.routine[0].connected, true);
-  assert.equal('split' in s.plan.events.floor.routine[1], false);
-  const p = defaultState().plan;
+  assert.equal(s.plans.gold.events.floor.routine.length, 2);
+  assert.equal(s.plans.gold.events.floor.routine[0].connected, true);
+  assert.equal('split' in s.plans.gold.events.floor.routine[1], false);
+  const p = defaultState().plans.gold;
   p.events.floor.routine = [e('5.105'), c('5.106'), e('1.204', false, 'high')];
-  const back = decodePlan(encodePlan(p));
+  const back = decodePlan(encodePlan(p)).plan;
   assert.equal(back.events.floor.routine[1].connected, true);
   assert.equal(back.events.floor.routine[2].split, 'high');
   assert.ok(findSkill(D, '5.105').unlimited);

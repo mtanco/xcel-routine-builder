@@ -1,4 +1,5 @@
-import { BARS_GOLD as DATA } from '../../data/gold/bars.js';
+// Data for the level being shown; set on every render and headline call.
+let DATA;
 import { findSkill, resolve, startValue } from '../logic/bars.js';
 import { skillKey, uid } from '../store.js';
 import { statusCounts, filterItems, pickableItems } from '../logic/status.js';
@@ -8,19 +9,20 @@ import {
 } from './shared.js';
 
 /** Shown in the plan bar next to the plan name. */
-export function headline(plan) {
+export function headline(plan, data) {
+  DATA = data;
   return { label: 'Start value', value: fmt(startValue(DATA, plan.events.bars.routine).value) };
 }
 
 const BAR_LABEL = { low: 'LB', high: 'HB' };
 
 /** Move saved data from older skill ids to the current ones. Returns true if anything changed. */
-function migrateIds(state) {
+function migrateIds(state, plan) {
   const map = DATA.renamed || {};
   let changed = false;
-  const r = state.plan.events.bars.routine;
+  const r = plan.events.bars.routine;
   const next = r.filter((e) => map[e.id] !== null).map((e) => (map[e.id] ? { ...e, id: map[e.id] } : e));
-  if (next.length !== r.length || next.some((e, i) => e.id !== r[i].id)) { state.plan.events.bars.routine = next; changed = true; }
+  if (next.length !== r.length || next.some((e, i) => e.id !== r[i].id)) { plan.events.bars.routine = next; changed = true; }
   Object.keys(state.skills).forEach((k) => {
     const [ev, id] = [k.slice(0, 5), k.slice(5)];
     if (ev !== 'bars:' || !(id in map)) return;
@@ -32,7 +34,8 @@ function migrateIds(state) {
 }
 
 export function render(root, ctx) {
-  if (migrateIds(ctx.state)) ctx.update(() => {}, { render: false });
+  DATA = ctx.data;
+  if (migrateIds(ctx.state, ctx.plan)) ctx.update(() => {}, { render: false });
   const { state, plan } = ctx;
   const routine = plan.events.bars.routine;
   const statusOf = (id) => state.skills[skillKey('bars', id)] || null;
@@ -43,7 +46,7 @@ export function render(root, ctx) {
       <h1>${esc(DATA.title)}</h1>
     </div>
 
-    ${rulesPanel({ title: 'Gold bars rules, quick reference', intro: DATA.tagline, rules: DATA.rules, prefKey: 'rules-open-bars' })}
+    ${rulesPanel({ title: `${DATA.levelName} bars rules, quick reference`, intro: DATA.tagline, rules: DATA.rules, prefKey: 'rules-open-bars' })}
 
     <div class="layout">
       <div class="col-main">
@@ -172,8 +175,8 @@ function catalogPanel(routine, statusOf) {
   return `
     <section class="panel" aria-labelledby="cat-h">
       <div class="panel-head">
-        <h2 id="cat-h">Gold bar skills</h2>
-        <p class="muted">A and B skills allowed at Gold, grouped by type. Tags show which skills can fill the circling and clear support requirements. "Check value" means the value is a best guess: confirm it with your coach.</p>
+        <h2 id="cat-h">${DATA.levelName} bar skills</h2>
+        <p class="muted">A and B skills allowed at ${DATA.levelName}, grouped by type. Tags show which skills can fill the circling and clear support requirements. "Check value" means the value is a best guess: confirm it with your coach.</p>
       </div>
       ${filterBar(filter, counts, 'Filter skills')}
       ${Object.entries(DATA.families).map(([fam, f]) => {
